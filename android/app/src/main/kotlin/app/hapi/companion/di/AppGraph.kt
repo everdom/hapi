@@ -3,12 +3,15 @@ package app.hapi.companion.di
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import app.hapi.companion.fcm.RegisterDeviceWorker
+import app.hapi.companion.feature.files.DirectorySortPrefs
+import app.hapi.companion.feature.files.PendingDownloadPrefs
 import app.hapi.companion.feature.newsession.DataStoreNewSessionPrefs
 import app.hapi.companion.feature.newsession.NewSessionPrefs
 import app.hapi.companion.feature.pairing.PairingClient
 import app.hapi.companion.feature.pairing.PairingClientFactory
 import app.hapi.companion.feature.settings.AppLanguage
 import app.hapi.companion.feature.settings.LanguagePrefs
+import app.hapi.companion.feature.sessions.SessionListOrderPrefs
 import app.hapi.companion.feature.settings.ThemePrefs
 import app.hapi.companion.feature.share.ContentResolverShareReader
 import app.hapi.companion.feature.share.ShareInbox
@@ -33,6 +36,7 @@ import app.hapi.protocol.pairing.BindLink
 import app.hapi.protocol.wire.AuthResponse
 import app.hapi.protocol.wire.HapiJson
 import app.hapi.protocol.wire.HubHealthResponse
+import app.hapi.protocol.wire.PasskeyLoginResponse
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +56,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 
 /** One terminal auth failure, re-emitted off OkHttp threads as a flow. */
@@ -61,7 +66,7 @@ data class AuthTerminal(
 )
 
 /** Process-wide Preferences DataStore (hub roster + future app settings). */
-private val Context.hapiDataStore by preferencesDataStore(name = "hapi_prefs")
+internal val Context.hapiDataStore by preferencesDataStore(name = "hapi_prefs")
 
 /**
  * Process-singleton graph, hand-rolled (no Hilt by design — see plan track B).
@@ -121,6 +126,21 @@ class AppGraph(context: Context) {
     /** Appearance choice (B-M4e); MainActivity reads it at setContent. */
     val themePrefs: ThemePrefs = ThemePrefs(appContext.hapiDataStore)
 
+    /** Session-list sort + Active first, app-wide like web's localStorage view keys. */
+    val sessionListOrderPrefs: SessionListOrderPrefs = SessionListOrderPrefs(appContext.hapiDataStore)
+
+    /**
+     * Files-screen sort choice (web localStorage `hapi-directory-sort` twin),
+     * app-wide: one sort preference across every session's files screen.
+     */
+    val directorySortPrefs: DirectorySortPrefs = DirectorySortPrefs(appContext.hapiDataStore)
+
+    /**
+     * Pending-download recovery across process recreation for both file
+     * download surfaces (directory rows and the single-file viewer).
+     */
+    val pendingDownloadPrefs: PendingDownloadPrefs = PendingDownloadPrefs(appContext.hapiDataStore)
+
     /** Language choice (B-M5a: applied via per-app locales; Settings writes it). */
     val languagePrefs: LanguagePrefs = LanguagePrefs(appContext.hapiDataStore)
 
@@ -175,8 +195,9 @@ class AppGraph(context: Context) {
     val pairingNotice = MutableStateFlow<String?>(null)
 
     /**
-     * Bare client for the two pre-pairing endpoints (`GET /health`,
-     * `POST /api/auth`) — no interceptors: there are no credentials yet.
+     * Bare client for the pre-pairing endpoints (`GET /health`,
+     * `POST /api/auth`, passkey sign-in) — no interceptors: there are no
+     * credentials yet.
      */
     private val pairingHttpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -190,6 +211,8 @@ class AppGraph(context: Context) {
             override suspend fun health(): HubHealthResponse = api.health()
             override suspend fun authenticate(accessToken: String): AuthResponse =
                 api.authenticate(accessToken)
+            override suspend fun passkeyLoginVerify(response: JsonObject): PasskeyLoginResponse =
+                api.passkeyLoginVerify(response)
         }
     }
 

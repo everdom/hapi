@@ -7,10 +7,14 @@ import app.hapi.protocol.wire.AgentAvailabilityResponse
 import app.hapi.protocol.wire.ApprovePermissionRequest
 import app.hapi.protocol.wire.AuthRequest
 import app.hapi.protocol.wire.AuthResponse
+import app.hapi.protocol.wire.AgyModelsResponse
 import app.hapi.protocol.wire.CancelMessageResponse
+import app.hapi.protocol.wire.MessageContextResponse
 import app.hapi.protocol.wire.RetryIndeterminateMessageResponse
 import app.hapi.protocol.wire.RestartRunnerResponse
 import app.hapi.protocol.wire.CodexModelsResponse
+import app.hapi.protocol.wire.CopilotModelsResponse
+import app.hapi.protocol.wire.CursorModelsResponse
 import app.hapi.protocol.wire.DeleteUploadRequest
 import app.hapi.protocol.wire.DeleteUploadResponse
 import app.hapi.protocol.wire.DenyPermissionRequest
@@ -20,6 +24,7 @@ import app.hapi.protocol.wire.GitCommandResponse
 import app.hapi.protocol.wire.GrokModelsResponse
 import app.hapi.protocol.wire.HapiJson
 import app.hapi.protocol.wire.HubHealthResponse
+import app.hapi.protocol.wire.KimiModelsResponse
 import app.hapi.protocol.wire.ListDirectoryResponse
 import app.hapi.protocol.wire.MachineListDirectoryRequest
 import app.hapi.protocol.wire.MachineListDirectoryResponse
@@ -27,14 +32,29 @@ import app.hapi.protocol.wire.MachinePathsExistsRequest
 import app.hapi.protocol.wire.MachinePathsExistsResponse
 import app.hapi.protocol.wire.MachinesResponse
 import app.hapi.protocol.wire.MessagesResponse
+import app.hapi.protocol.wire.OpencodeModelsResponse
+import app.hapi.protocol.wire.OpencodeModelVariantsResponse
+import app.hapi.protocol.wire.PasskeyListResponse
+import app.hapi.protocol.wire.PasskeyLoginResponse
+import app.hapi.protocol.wire.PasskeyLoginVerifyRequest
+import app.hapi.protocol.wire.PasskeyOptionsRequest
+import app.hapi.protocol.wire.PasskeyRegisterVerifyRequest
+import app.hapi.protocol.wire.PiModelsResponse
 import app.hapi.protocol.wire.QueuedStateRequest
 import app.hapi.protocol.wire.QueuedStateResponse
 import app.hapi.protocol.wire.RegisterDeviceRequest
 import app.hapi.protocol.wire.RenameMachineRequest
 import app.hapi.protocol.wire.RenameSessionRequest
+import app.hapi.protocol.wire.SetSessionTranslateInputRequest
+import app.hapi.protocol.wire.FeaturesResponse
+import app.hapi.protocol.wire.HubSettingsResponse
+import app.hapi.protocol.wire.ForkConversationRequest
+import app.hapi.protocol.wire.ForkConversationResponse
 import app.hapi.protocol.wire.ReopenSessionResponse
 import app.hapi.protocol.wire.ResumeSessionRequest
 import app.hapi.protocol.wire.ResumeSessionResponse
+import app.hapi.protocol.wire.RewindConversationRequest
+import app.hapi.protocol.wire.RewindConversationResponse
 import app.hapi.protocol.wire.ScratchlistEntriesResponse
 import app.hapi.protocol.wire.ScratchlistEntryCreateRequest
 import app.hapi.protocol.wire.ScratchlistEntryResponse
@@ -57,6 +77,7 @@ import app.hapi.protocol.wire.UnregisterDeviceRequest
 import app.hapi.protocol.wire.UpdateSessionSummaryRequest
 import app.hapi.protocol.wire.UploadFileRequest
 import app.hapi.protocol.wire.UploadFileResponse
+import app.hapi.protocol.wire.UsageQuotasResponse
 import app.hapi.protocol.wire.UsageSummaryResponse
 import app.hapi.protocol.wire.VisibilityRequest
 import java.io.IOException
@@ -66,6 +87,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -166,6 +188,21 @@ class HapiApi internal constructor(
         }
     }
 
+    /** [request] without decoding: the 2xx body text verbatim (WebAuthn options pass-through). */
+    private suspend fun requestText(
+        method: String,
+        url: HttpUrl,
+        body: RequestBody? = null,
+        client: OkHttpClient = this.client,
+    ): String {
+        val request = Request.Builder().url(url).method(method, body).build()
+        return client.newCall(request).await().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw ApiError.from(response.code, text)
+            text
+        }
+    }
+
     /** URL builder; each segment is percent-encoded (`encodeURIComponent` twin). */
     private fun url(vararg segments: String): HttpUrl.Builder =
         baseUrl.newBuilder().apply { segments.forEach(::addPathSegment) }
@@ -188,7 +225,57 @@ class HapiApi internal constructor(
      * `TokenAuthenticator`. 401 here means the token was rejected (re-pair).
      */
     suspend fun authenticate(accessToken: String): AuthResponse =
-        request("POST", url("api", "auth").build(), AuthRequest(accessToken).toJsonBody(), authClient)
+        request("POST", url("api", "auth").build(), AuthRequest(accessToken = accessToken).toJsonBody(), authClient)
+
+    // ------------------------------------------------------------ passkeys --
+    // Native passkeys use the shared RP ID `auth.hapi.run`; every call sends
+    // `{"client":"native"}` and exchanges base64url WebAuthn JSON with the
+    // platform credential provider. Hub: `hub/src/web/routes/passkey.ts`.
+
+    /**
+     * `POST /api/passkey/register/options` (JWT required) — `PublicKeyCredentialCreationOptionsJSON`.
+     * Returned verbatim: Credential Manager takes it as `requestJson`.
+     */
+    suspend fun passkeyRegisterOptions(): String =
+        requestText(
+            "POST",
+            url("api", "passkey", "register", "options").build(),
+            PasskeyOptionsRequest.Native.toJsonBody(),
+        )
+
+    /**
+     * `POST /api/passkey/register/verify` — stores the credential under the
+     * caller's namespace. Errors: 400 `Passkey challenge expired` /
+     * `Passkey verification failed`, 409 `Passkey already registered`.
+     */
+    suspend fun passkeyRegisterVerify(response: JsonObject, name: String?): Unit =
+        request<Unit>(
+            "POST",
+            url("api", "passkey", "register", "verify").build(),
+            PasskeyRegisterVerifyRequest(response = response, name = name).toJsonBody(),
+        )
+
+    /**
+     * `POST /api/passkey/login/verify` (no JWT) — JWT + passkey session. The
+     * assertion signs a client-generated challenge
+     * (`NativePasskeys.nativeLoginOptions`); there is no options request.
+     */
+    suspend fun passkeyLoginVerify(response: JsonObject): PasskeyLoginResponse =
+        request(
+            "POST",
+            url("api", "passkey", "login", "verify").build(),
+            PasskeyLoginVerifyRequest(response = response).toJsonBody(),
+            authClient,
+        )
+
+    /** `GET /api/passkeys` — the caller's namespace passkeys, native and web. */
+    suspend fun getPasskeys(): PasskeyListResponse =
+        request("GET", url("api", "passkeys").build())
+
+    /** `DELETE /api/passkeys/:id` — revokes the passkey and its sessions; 404 when gone. */
+    suspend fun deletePasskey(id: String) {
+        request<Unit>("DELETE", url("api", "passkeys", id).build())
+    }
 
     // ------------------------------------------------------------ sessions --
 
@@ -260,6 +347,15 @@ class HapiApi internal constructor(
     }
 
     /**
+     * `GET /api/sessions/:id/messages/:messageId/context` — a bounded history
+     * window centered on one message, or null when it does not resolve
+     * ([MessagesApi] seam over the same call — the recovery sweep's
+     * transport).
+     */
+    override suspend fun getMessageContext(sessionId: String, messageId: String): MessageContextResponse? =
+        request("GET", url("api", "sessions", sessionId, "messages", messageId, "context").build())
+
+    /**
      * `POST /api/sessions/:id/messages` — responds `{ok: true}` only; the
      * message itself arrives via SSE (`message-received`), reconciled by
      * `localId`.
@@ -325,9 +421,38 @@ class HapiApi internal constructor(
     suspend fun reopenSession(sessionId: String): ReopenSessionResponse =
         request("POST", url("api", "sessions", sessionId, "reopen").build(), EMPTY_JSON)
 
+    /**
+     * `POST /api/sessions/:id/fork`. `messageLocalId == null` omits the field
+     * (fork the current head — web parity: `messageLocalId ? {messageLocalId} : {}`;
+     * [HapiJson] `explicitNulls = false` already elides nulls).
+     */
+    override suspend fun forkConversation(sessionId: String, messageLocalId: String?): ForkConversationResponse =
+        request(
+            "POST",
+            url("api", "sessions", sessionId, "fork").build(),
+            ForkConversationRequest(messageLocalId).toJsonBody(),
+        )
+
+    /** `POST /api/sessions/:id/rewind` — truncates at the invoked boundary. */
+    override suspend fun rewindConversation(sessionId: String, messageLocalId: String): RewindConversationResponse =
+        request(
+            "POST",
+            url("api", "sessions", sessionId, "rewind").build(),
+            RewindConversationRequest(messageLocalId).toJsonBody(),
+        )
+
     /** `POST /api/sessions/:id/archive` — 409 for a plain inactive session. */
     suspend fun archiveSession(sessionId: String) {
         request<Unit>("POST", url("api", "sessions", sessionId, "archive").build(), EMPTY_JSON)
+    }
+
+    override suspend fun resolveModelError(sessionId: String, eventId: String, bridge: Boolean) {
+        val action = if (bridge) "bridge" else "acknowledge"
+        request<Unit>(
+            "POST",
+            url("api", "sessions", sessionId, "model-error", action).build(),
+            jsonBody(buildJsonObject { put("eventId", eventId) }),
+        )
     }
 
     /** `DELETE /api/sessions/:id` — 409 while active (archive first). */
@@ -339,6 +464,34 @@ class HapiApi internal constructor(
     suspend fun renameSession(sessionId: String, name: String) {
         request<Unit>("PATCH", url("api", "sessions", sessionId).build(), RenameSessionRequest(name).toJsonBody())
     }
+
+    /** `PATCH /api/sessions/:id {translateInput}` — hub-owned per-session input translation. */
+    override suspend fun setSessionTranslateInput(sessionId: String, enabled: Boolean) {
+        request<Unit>(
+            "PATCH",
+            url("api", "sessions", sessionId).build(),
+            SetSessionTranslateInputRequest(enabled).toJsonBody(),
+        )
+    }
+
+    suspend fun setCursorAutoRetry(enabled: Boolean): HubSettingsResponse =
+        request("PUT", url("api", "hub-settings").build(), mapOf("autoBridgeTransientModelErrors" to enabled).toJsonBody())
+
+    /** `PUT /api/hub-settings {followUpDefault}` — `'steer' | 'queue'`, owner only. */
+    suspend fun setFollowUpDefault(value: String): HubSettingsResponse =
+        request("PUT", url("api", "hub-settings").build(), mapOf("followUpDefault" to value).toJsonBody())
+
+    /** `PUT /api/hub-settings {sessionSummaryContract}` — owner-only; one field per request (hub contract). */
+    suspend fun setSessionSummaryContract(enabled: Boolean): HubSettingsResponse =
+        request("PUT", url("api", "hub-settings").build(), mapOf("sessionSummaryContract" to enabled).toJsonBody())
+
+    /** `GET /api/features`. */
+    override suspend fun getFeatures(): FeaturesResponse =
+        request("GET", url("api", "features").build())
+
+    /** `GET /api/hub-settings`. */
+    override suspend fun getHubSettings(): HubSettingsResponse =
+        request("GET", url("api", "hub-settings").build())
 
     /** `PATCH /api/sessions/:id/summary` (1–255 chars). */
     suspend fun updateSessionSummary(sessionId: String, text: String) {
@@ -476,6 +629,9 @@ class HapiApi internal constructor(
     override suspend fun getSessionCodexModels(sessionId: String): CodexModelsResponse =
         request("GET", url("api", "sessions", sessionId, "codex-models").build())
 
+    override suspend fun getSessionCursorModels(sessionId: String): CursorModelsResponse =
+        request("GET", url("api", "sessions", sessionId, "cursor-models").build())
+
     // ------------------------------------------------- commands & skills --
 
     /** `GET /api/sessions/:id/slash-commands` (RPC-wrapped: check `success`). */
@@ -483,7 +639,7 @@ class HapiApi internal constructor(
         request("GET", url("api", "sessions", sessionId, "slash-commands").build())
 
     /** `GET /api/sessions/:id/skills` (RPC-wrapped: check `success`). */
-    suspend fun getSkills(sessionId: String): SkillsResponse =
+    override suspend fun getSkills(sessionId: String): SkillsResponse =
         request("GET", url("api", "sessions", sessionId, "skills").build())
 
     // ------------------------------------------------------------ machines --
@@ -550,18 +706,61 @@ class HapiApi internal constructor(
     suspend fun getMachineCodexModels(machineId: String): CodexModelsResponse =
         request("GET", url("api", "machines", machineId, "codex-models").build())
 
-    /**
-     * `GET /api/machines/:id/grok-models?cwd=` — directory-scoped Grok probe
-     * (RPC-wrapped). Consumed for `autoPermissionModeSupported` (create-form
-     * Auto gate, web ref: `useGrokModelsForCwd`); the cwd must exist.
-     */
-    suspend fun getMachineGrokModelsForCwd(machineId: String, cwd: String): GrokModelsResponse =
-        request(
-            "GET",
-            url("api", "machines", machineId, "grok-models")
-                .apply { addQueryParameter("cwd", cwd) }
-                .build(),
-        )
+    // -------------------------------------------- flavor model catalogs --
+    // Pre-spawn per-flavor model catalogs (web ref: `web/src/api/client.ts`,
+    // `web/src/components/NewSession/index.tsx`). All RPC-wrapped — check
+    // `success`; a runner without the machine RPC answers 503 `rpc_target_missing`
+    // → [ApiError] and callers hide/fall back the picker.
+
+    /** `GET /api/machines/:id/agy-models?refresh=true` — refresh skips the machine's catalog cache (Retry only). */
+    suspend fun getMachineAgyModels(machineId: String, refresh: Boolean = false): AgyModelsResponse {
+        val target = url("api", "machines", machineId, "agy-models")
+        if (refresh) target.addQueryParameter("refresh", "true")
+        return request("GET", target.build())
+    }
+
+    /** `GET /api/machines/:id/pi-models`. */
+    suspend fun getMachinePiModels(machineId: String): PiModelsResponse =
+        request("GET", url("api", "machines", machineId, "pi-models").build())
+
+    /** `GET /api/machines/:id/cursor-models`. */
+    suspend fun getMachineCursorModels(machineId: String): CursorModelsResponse =
+        request("GET", url("api", "machines", machineId, "cursor-models").build())
+
+    /** `GET /api/machines/:id/opencode-models?cwd=` — catalog is cwd-scoped. */
+    suspend fun getMachineOpencodeModels(machineId: String, cwd: String): OpencodeModelsResponse {
+        val target = url("api", "machines", machineId, "opencode-models")
+            .addQueryParameter("cwd", cwd)
+        return request("GET", target.build())
+    }
+
+    /** `GET /api/machines/:id/opencode-model-variants?cwd=` — null [cwd] omits the query. */
+    suspend fun getMachineOpencodeModelVariants(machineId: String, cwd: String? = null): OpencodeModelVariantsResponse {
+        val target = url("api", "machines", machineId, "opencode-model-variants")
+        cwd?.let { target.addQueryParameter("cwd", it) }
+        return request("GET", target.build())
+    }
+
+    /** `GET /api/machines/:id/grok-models?cwd=` — catalog is cwd-scoped. */
+    suspend fun getMachineGrokModels(machineId: String, cwd: String): GrokModelsResponse {
+        val target = url("api", "machines", machineId, "grok-models")
+            .addQueryParameter("cwd", cwd)
+        return request("GET", target.build())
+    }
+
+    /** `GET /api/machines/:id/copilot-models?cwd=` — catalog is cwd-scoped. */
+    suspend fun getMachineCopilotModels(machineId: String, cwd: String): CopilotModelsResponse {
+        val target = url("api", "machines", machineId, "copilot-models")
+            .addQueryParameter("cwd", cwd)
+        return request("GET", target.build())
+    }
+
+    /** `GET /api/machines/:id/kimi-models?cwd=` — catalog is cwd-scoped. */
+    suspend fun getMachineKimiModels(machineId: String, cwd: String): KimiModelsResponse {
+        val target = url("api", "machines", machineId, "kimi-models")
+            .addQueryParameter("cwd", cwd)
+        return request("GET", target.build())
+    }
 
     // --------------------------------------------------------- git & files --
     // RAW-stdout contract (`docs/api/client-contract/rest.md` "Git & files"):
@@ -588,10 +787,16 @@ class HapiApi internal constructor(
         return request("GET", target.build())
     }
 
-    /** `GET /api/sessions/:id/file?path=` — `content` is base64; decode before display. */
-    suspend fun readSessionFile(sessionId: String, path: String): FileReadResponse {
+    /**
+     * `GET /api/sessions/:id/file?path=[&maxBytes=]` — `content` is base64;
+     * decode before display. [maxBytes] (hub caps at 10 MiB) asks the CLI to
+     * refuse oversized files instead of streaming them; the response still
+     * carries the on-disk [FileReadResponse.size].
+     */
+    suspend fun readSessionFile(sessionId: String, path: String, maxBytes: Long? = null): FileReadResponse {
         val target = url("api", "sessions", sessionId, "file")
             .addQueryParameter("path", path)
+            .apply { maxBytes?.let { addQueryParameter("maxBytes", it.toString()) } }
         return request("GET", target.build())
     }
 
@@ -688,6 +893,12 @@ class HapiApi internal constructor(
         val target = url("api", "usage", "summary")
             .addQueryParameter("range", range)
             .addQueryParameter("timeZone", timeZone)
+        return request("GET", target.build())
+    }
+
+    suspend fun getUsageQuotas(refresh: Boolean = false): UsageQuotasResponse {
+        val target = url("api", "usage", "quotas")
+        if (refresh) target.addQueryParameter("refresh", "1")
         return request("GET", target.build())
     }
 

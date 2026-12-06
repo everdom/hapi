@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import type { Terminal } from '@xterm/xterm'
@@ -319,6 +319,9 @@ function QuickKeyButton(props: {
     )
 }
 
+// sessionId -> terminal id of this tab's unmounted Terminal page (see TerminalPage).
+const detachedTerminalIds = new Map<string, string>()
+
 export default function TerminalPage() {
     const { t } = useTranslation()
     const compactControls = useCompactTerminalControls()
@@ -328,7 +331,35 @@ export default function TerminalPage() {
     const goBack = useAppGoBack()
     const { session } = useSession(api, sessionId)
     const terminalSupported = isRemoteTerminalSupported(session?.metadata)
-    const terminalId = useMemo(() => getOrCreateTabTerminalId(sessionId), [sessionId])
+    // A per-viewer-unique terminal id. Two browsers/tabs/devices viewing the
+    // same session must each drive their own shell: the hub registry evicts a
+    // reused id arriving from a different socket as a stale reconnect
+    // (terminalRegistry.ts), which would otherwise let a second viewer hijack
+    // the first viewer's PTY. The id is intentionally NOT derived from sessionId
+    // alone. Held in a ref so it stays constant across re-renders and transient
+    // socket reconnects. On unmount the id is parked in this tab's memory so
+    // returning to the same session reattaches the PTY the hub retained instead
+    // of leaking a new slot each visit (#2199); a mounted page claims its id so
+    // a concurrent mount still gets a fresh one. Fresh ids come from
+    // getOrCreateTabTerminalId so a full page reload in the same tab (which
+    // clears this module's map) still reuses the tab's stable id via
+    // sessionStorage instead of burning another slot.
+    const terminalIdRef = useRef<{ sessionId: string; id: string } | null>(null)
+    if (terminalIdRef.current?.sessionId !== sessionId) {
+        terminalIdRef.current = {
+            sessionId,
+            id: detachedTerminalIds.get(sessionId) ?? getOrCreateTabTerminalId(sessionId)
+        }
+    }
+    const terminalId = terminalIdRef.current.id
+    useEffect(() => {
+        if (detachedTerminalIds.get(sessionId) === terminalId) {
+            detachedTerminalIds.delete(sessionId)
+        }
+        return () => {
+            detachedTerminalIds.set(sessionId, terminalId)
+        }
+    }, [sessionId, terminalId])
     const terminalRef = useRef<Terminal | null>(null)
     const commandInputRef = useRef<HTMLTextAreaElement | null>(null)
     const inputDisposableRef = useRef<{ dispose: () => void } | null>(null)
@@ -686,7 +717,7 @@ export default function TerminalPage() {
 
     return (
         <div className="flex h-full min-h-0 flex-col">
-            <div className="bg-[var(--app-bg)] pt-[env(safe-area-inset-top)]">
+            <div className="bg-[var(--app-bg)] pt-[var(--route-safe-area-top,env(safe-area-inset-top))]">
                 <div className="mx-auto w-full max-w-content flex items-center gap-2 p-3 border-b border-[var(--app-border)]">
                     <button
                         type="button"

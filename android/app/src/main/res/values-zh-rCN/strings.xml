@@ -93,13 +93,25 @@
     <string name="new_session_agent_availability_loading">正在检查已安装的代理…</string>
     <string name="new_session_retry">重试</string>
     <string name="new_session_model">模型</string>
+    <string name="new_session_agy_fetching_models">正在获取可用模型…</string>
+    <string name="new_session_agy_auth_required">需要身份验证</string>
+    <string name="new_session_agy_auth_hint">请在终端运行 `agy` 以登录 Google。</string>
+    <string name="new_session_agy_no_models">没有可用的 Antigravity 模型</string>
+    <string name="new_session_agy_not_listed">已不再列出</string>
+    <string name="new_session_opencode_loading">正在发现 OpenCode 模型…</string>
+    <string name="new_session_opencode_empty">未在此目录发现 OpenCode 模型</string>
+    <string name="new_session_opencode_default">默认</string>
+    <string name="new_session_error_opencode_models_detail">加载 OpenCode 模型失败：%1$s</string>
+    <string name="new_session_variant">变体</string>
+    <string name="new_session_select_variant">选择变体</string>
+    <string name="new_session_cursor_unavailable">暂无 Cursor 模型列表。请先运行一次 Cursor 会话，或使用 Auto。</string>
+    <string name="new_session_grok_auto_unavailable">不可用</string>
+    <string name="new_session_grok_auto_unavailable_desc">Grok 尚未为此账号或 CLI 版本启用自动权限模式。</string>
     <string name="new_session_effort">思考强度</string>
     <string name="new_session_reasoning_effort">推理强度</string>
     <string name="new_session_permission_mode">权限模式</string>
     <string name="new_session_permission_managed">由代理管理</string>
     <string name="new_session_permission_managed_desc">此代理自行管理权限，YOLO 模式不适用。</string>
-    <string name="new_session_grok_auto_unavailable">不可用</string>
-    <string name="new_session_grok_auto_unavailable_desc">Grok 尚未为此账号或 CLI 版本启用自动权限模式。</string>
     <string name="new_session_yolo">YOLO 模式</string>
     <string name="new_session_yolo_title">跳过审批和沙箱</string>
     <string name="new_session_yolo_desc">启动时使用危险的代理标志。</string>
@@ -120,6 +132,12 @@
     <string name="settings_category_general_summary">外观、语言与关于</string>
     <string name="settings_back">返回</string>
     <string name="settings_cancel">取消</string>
+    <string name="settings_cursor_retry">暂时性模型错误自动重试一次</string>
+    <string name="settings_section_chat">聊天</string>
+    <string name="settings_follow_up_default">后续消息默认方式</string>
+    <string name="settings_follow_up_default_description">智能体工作时，「插入」会把新消息送进当前回合，「排队」则等回合结束再送出。</string>
+    <string name="settings_follow_up_steer">插入</string>
+    <string name="settings_follow_up_queue">排队</string>
     <string name="settings_retry">重试</string>
     <string name="settings_load_error">无法加载此看板。</string>
     <string name="settings_owner_only">此看板仅对 hub 所有者（default 命名空间）可用。</string>
@@ -156,7 +174,9 @@
     <string name="settings_section_language">语言</string>
     <string name="settings_language">应用语言</string>
     <string name="settings_language_system">跟随系统</string>
-
+    <string name="settings_section_summaries">会话状态摘要</string>
+    <string name="settings_summary_contract">输出状态摘要</string>
+    <string name="settings_summary_contract_desc">默认关闭。开启后会要求受支持的智能体在每轮结束时追加 AGENT_NOTIFY_SUMMARY 行，供通知和后台工作记录使用，对新开/恢复的会话生效。(已支持：Claude、Codex、OpenCode、远程 Grok、Cursor ACP；暂不支持：本地 Grok)</string>
     <string name="settings_section_insights">洞察</string>
     <string name="settings_usage_summary">各代理与模型的 Token 用量</string>
     <string name="settings_storage_summary">Hub 数据库磁盘占用</string>
@@ -171,6 +191,16 @@
 
     <!-- Usage dashboard -->
     <string name="settings_usage">Token 用量</string>
+    <string name="quota_title">CLI 账号额度</string>
+    <string name="quota_empty">暂无在线机器或可用 CLI 账号。</string>
+    <string name="quota_runner">请更新此机器上的 runner 以查看 CLI 账号额度。</string>
+    <string name="quota_remaining">剩余 %1$d%%（已用 %2$d%%）</string>
+    <string name="quota_resets">重置时间：%1$s</string>
+    <string name="quota_unauthenticated">未登录</string>
+    <string name="quota_custom_provider">自定义接口 / API Key</string>
+    <string name="quota_error">无法获取额度</string>
+    <string name="quota_older_hub">请更新 Hub 以查看 CLI 账号额度。</string>
+    <string name="quota_stale">刷新失败。当前显示上次获取的额度。</string>
     <string name="settings_usage_range_7d">近 7 天</string>
     <string name="settings_usage_range_30d">近 30 天</string>
     <string name="settings_usage_range_all">全部时间</string>
@@ -209,6 +239,8 @@
     <string name="channel_permission_requests_desc">智能体正在等待您允许或拒绝一次工具调用</string>
     <string name="channel_input_requests">待回答的问题</string>
     <string name="channel_input_requests_desc">智能体需要您进入会话回答问题</string>
+    <string name="channel_model_errors">模型错误</string>
+    <string name="channel_model_errors_desc">智能体遇到需要处理的模型侧失败</string>
     <string name="channel_ready">代理就绪</string>
     <string name="channel_ready_desc">智能体已完成并正在等待输入</string>
     <string name="channel_other">其他通知</string>
@@ -246,6 +278,21 @@
     <string name="sessions_unread">未读</string>
     <string name="sessions_presence_connected">已连接</string>
     <string name="sessions_presence_running">运行中</string>
+    <string name="sessions_presence_background">后台任务运行中</string>
+    <string name="sessions_presence_stopped">已停止</string>
+    <string name="sessions_view_sort">排序方式</string>
+    <string name="sessions_view_sort_last_message">最后消息时间</string>
+    <string name="sessions_view_sort_created">创建时间</string>
+    <string name="sessions_view_active_first">活跃会话优先</string>
+    <string name="sessions_view_status">显示</string>
+    <string name="sessions_view_status_all">全部会话</string>
+    <string name="sessions_view_status_active">仅活跃</string>
+    <string name="sessions_view_status_archived">仅已归档</string>
+    <string name="sessions_view_unread_only">仅未读</string>
+    <string name="sessions_filter_empty_title">没有匹配的会话</string>
+    <string name="sessions_filter_empty_hint">调整或重置筛选以查看更多会话。</string>
+    <string name="sessions_job_left">剩余 %1$s</string>
+    <string name="sessions_job_no_heartbeat">无心跳 %1$s</string>
     <string name="sessions_error_mark_read">标记已读失败</string>
     <string name="sessions_search_hint">搜索会话</string>
     <string name="sessions_search_open">搜索会话</string>
@@ -291,7 +338,6 @@
     <string name="chat_open_settings">会话设置</string>
     <string name="chat_session_actions">会话操作</string>
     <string name="chat_scratchlist_badge">草稿夹</string>
-    <string name="chat_inactive_bar">会话已停止 — 发送消息即可恢复，或</string>
     <string name="chat_retry">重试</string>
     <string name="chat_loading_messages">加载消息…</string>
     <string name="chat_loading_older">正在加载更早的消息…</string>
@@ -326,6 +372,23 @@
     <string name="chat_notice_request_failed">请求失败</string>
     <string name="chat_notice_models_failed">加载模型失败</string>
     <string name="chat_notice_config_failed">更新会话失败</string>
+    <string name="chat_notice_fork_failed">分叉对话失败</string>
+    <string name="chat_notice_rewind_failed">回退对话失败</string>
+    <string name="chat_notice_rewind_diverged">回退结果未知 — 此会话的历史需要核对</string>
+
+    <!-- Conversation history: fork / rewind message actions (web message.fork.*) -->
+    <string name="chat_history_fork">分叉</string>
+    <string name="chat_history_fork_confirm_title">分叉对话</string>
+    <string name="chat_history_fork_confirm_description">从此处创建新会话？\n当前会话不会被修改。</string>
+    <string name="chat_history_fork_pending">分叉中…</string>
+    <string name="chat_history_rewind">回退</string>
+    <string name="chat_history_rewind_confirm_title">回退对话</string>
+    <string name="chat_history_rewind_confirm_description">将此会话回退到此处？\n之后的对话历史将永久移除。文件不会被修改。</string>
+    <string name="chat_history_rewind_pending">回退中…</string>
+    <string name="chat_history_rewind_fallback_title">暂时无法回退</string>
+    <string name="chat_history_rewind_fallback_description">由于 Codex 原生对话边界存在歧义，HAPI 没有修改当前会话。\n是否改为在此处创建新会话？当前会话不会被修改。</string>
+    <string name="chat_history_rewind_fallback_fork">在此处分叉</string>
+    <string name="chat_history_rewind_fallback_pending">分叉中…</string>
 
     <!-- Composer (B-M3a/ce/f) -->
     <string name="chat_composer_placeholder">输入消息…</string>
@@ -340,8 +403,13 @@
     <string name="chat_composer_send">发送</string>
     <string name="chat_composer_abort">中止当前回合</string>
     <string name="chat_mention_suggestions">提及建议</string>
+    <string name="chat_skill_suggestions">技能建议</string>
     <string name="chat_send_steer">发送并插入当前回合</string>
+    <string name="chat_send_queue">发送并排队到当前回合之后</string>
     <string name="chat_schedule_send">定时发送</string>
+    <string name="chat_schedule_capsule">定时发送 · %1$s</string>
+    <string name="chat_schedule_clear">取消定时</string>
+    <string name="chat_attachment_remove">移除 %1$s</string>
     <string name="chat_schedule_relative_tab">相对时间</string>
     <string name="chat_schedule_specific_tab">指定时间</string>
     <string name="chat_schedule_specific_hint">最多 7 天。需 Hub 运行；CLI 下次连接时会接收消息。</string>
@@ -353,6 +421,7 @@
     <string name="chat_queued_scheduled">定时发送: %1$s</string>
     <string name="chat_queued_steer">插入</string>
     <string name="chat_queued_edit">编辑</string>
+    <string name="chat_markdown_image_failed">图片加载失败 · 点按重试</string>
     <string name="chat_picker_title">添加附件</string>
     <string name="chat_picker_photos">相册</string>
     <string name="chat_picker_camera">相机</string>
@@ -367,6 +436,7 @@
 
     <!-- Session config sheet (B-M3b) -->
     <string name="chat_config_offline_note">会话已离线 — 更改将在恢复后生效，也可能被拒绝。</string>
+    <string name="chat_config_context">上下文</string>
     <string name="chat_config_terminal_note">会话由终端控制 — 配置更改会被拒绝。</string>
     <string name="chat_config_permission_mode">权限模式</string>
     <string name="chat_config_model">模型</string>
@@ -376,16 +446,39 @@
 
     <!-- Chat blocks (B-M2c/d) -->
     <string name="chat_tool_awaiting_approval">等待审批</string>
-    <string name="chat_tool_awaiting_approval_badge">⏳ 等待审批</string>
-    <string name="chat_tool_approved">✓ 已批准</string>
-    <string name="chat_tool_approved_for_session">✓ 本会话已批准</string>
-    <string name="chat_tool_approved_allow_all_edits">✓ 已批准：允许所有编辑</string>
-    <string name="chat_tool_denied">✕ 已拒绝</string>
-    <string name="chat_tool_aborted">✕ 已中止</string>
+    <string name="chat_tool_awaiting_approval_badge">等待审批</string>
+    <string name="chat_tool_approved">已批准</string>
+    <string name="chat_tool_approved_for_session">本会话已批准</string>
+    <string name="chat_tool_approved_allow_all_edits">已批准：允许所有编辑</string>
+    <string name="chat_tool_denied">已拒绝</string>
+    <string name="chat_tool_aborted">已中止</string>
     <string name="chat_tool_resolved">已处理</string>
-    <string name="chat_tool_canceled">— 已取消</string>
+    <string name="chat_tool_canceled">已取消</string>
     <string name="chat_tool_status_pending">等待中</string>
     <string name="chat_tool_status_error">错误</string>
+    <string name="chat_tool_status_done">完成</string>
+    <string name="chat_tool_status_running">运行中</string>
+    <plurals name="chat_group_reads">
+        <item quantity="other">%1$d 次读取</item>
+    </plurals>
+    <plurals name="chat_group_searches">
+        <item quantity="other">%1$d 次搜索</item>
+    </plurals>
+    <plurals name="chat_group_commands">
+        <item quantity="other">%1$d 条命令</item>
+    </plurals>
+    <plurals name="chat_group_edits">
+        <item quantity="other">%1$d 次修改</item>
+    </plurals>
+    <plurals name="chat_group_web_requests">
+        <item quantity="other">%1$d 次网络请求</item>
+    </plurals>
+    <plurals name="chat_group_other_tools">
+        <item quantity="other">%1$d 个其他工具</item>
+    </plurals>
+    <plurals name="chat_group_failed">
+        <item quantity="other">%1$d 个工具失败</item>
+    </plurals>
     <string name="chat_agent_steps_one">1 个智能体步骤</string>
     <string name="chat_agent_steps_many">%1$d 个智能体步骤</string>
     <string name="chat_group_tools_one">1 个工具</string>
@@ -395,9 +488,13 @@
     <string name="chat_edit_n_of_m">编辑 %1$d/%2$d</string>
     <string name="chat_empty_snippet">（空）</string>
     <string name="chat_result">结果</string>
+    <string name="chat_result_waiting">等待输出…</string>
+    <string name="chat_result_none">无输出</string>
     <string name="chat_result_error">结果 · 错误</string>
-    <string name="chat_reasoning_expanded">💭 思考 ▾</string>
-    <string name="chat_reasoning_collapsed">💭 思考 ▸</string>
+    <string name="chat_reasoning_expanded">思考</string>
+    <string name="chat_reasoning_collapsed">思考…</string>
+    <string name="chat_reasoning_state_expanded">已展开</string>
+    <string name="chat_reasoning_state_collapsed">已收起</string>
     <string name="chat_not_delivered_retry">未送达 — 点按重试</string>
     <string name="chat_not_delivered">未送达</string>
     <string name="chat_review_title">Code review</string>
@@ -410,6 +507,7 @@
     <string name="chat_perm_abort">中止</string>
     <string name="chat_perm_allow_for_session">本会话允许</string>
     <string name="chat_perm_allow_all_edits">允许所有编辑</string>
+    <string name="chat_perm_more_options">更多选项</string>
     <string name="chat_perm_already_handled">已在其他设备处理</string>
     <string name="chat_perm_type_answer">输入您的答案…</string>
     <string name="chat_perm_add_note">添加备注…</string>
@@ -419,6 +517,7 @@
     <string name="chat_question_awaiting">等待回答</string>
     <string name="chat_question_answered">已回答</string>
     <string name="chat_question_handled">已处理</string>
+    <string name="chat_question_skipped">已跳过问题</string>
     <string name="chat_question_canceled">问题已取消</string>
     <string name="chat_question_failed">问题处理失败</string>
     <string name="chat_question_submitting">正在提交回答…</string>
@@ -430,6 +529,7 @@
     <string name="chat_question_optional">可选</string>
     <string name="chat_question_other_answer">其他答案</string>
     <string name="chat_question_hide_note">收起备注</string>
+    <string name="chat_question_skip">跳过</string>
     <string name="chat_question_previous">上一题</string>
     <string name="chat_question_submit">提交回答</string>
     <string name="chat_question_next">下一题</string>
@@ -539,6 +639,25 @@
     <string name="files_viewer_empty">文件为空</string>
     <string name="files_viewer_binary">二进制文件 — 无法预览</string>
     <string name="files_viewer_image_unsupported">此图片格式无法预览</string>
+    <string name="files_download">下载文件</string>
+    <string name="files_download_named">下载 %1$s</string>
+    <string name="files_download_failed">下载失败</string>
+    <string name="files_download_failed_default">文件下载失败。</string>
+    <string name="files_sort">文件排序</string>
+    <string name="files_sort_by">排序依据</string>
+    <string name="files_sort_name">名称</string>
+    <string name="files_sort_modified">修改时间</string>
+    <string name="files_sort_size">文件大小</string>
+    <string name="files_sort_name_asc">A 到 Z</string>
+    <string name="files_sort_name_desc">Z 到 A</string>
+    <string name="files_sort_oldest">最早优先</string>
+    <string name="files_sort_newest">最新优先</string>
+    <string name="files_sort_smallest">最小优先</string>
+    <string name="files_sort_largest">最大优先</string>
+    <string name="files_menu_title">文件操作</string>
+    <string name="files_menu_copy_path">复制路径</string>
+    <string name="files_menu_copy_absolute_path">复制绝对路径</string>
+    <string name="files_menu_add_to_composer">添加到对话框</string>
 
     <!-- Scratchlist workbench (B-M4d) -->
     <string name="scratchlist_back">返回</string>
@@ -594,6 +713,11 @@
     <string name="pairing_notice_token_revoked">此设备的配对已被撤销 — hub 的访问令牌已更改。请重新配对以继续。</string>
     <string name="pairing_notice_retry_exhausted">Hub 持续拒绝此设备的会话。请重新配对以继续。</string>
     <string name="pairing_notice_missing_credentials">此 hub 的存储凭据已丢失。请重新配对以继续。</string>
+    <string name="pairing_passkey_entry">使用通行密钥登录</string>
+    <string name="pairing_passkey_title">使用通行密钥登录</string>
+    <string name="pairing_passkey_hint">选择通行密钥即可登录其 Hub。网页和 App 创建的通行密钥可互相使用。</string>
+    <string name="pairing_passkey_button">使用通行密钥继续</string>
+    <string name="pairing_notice_passkey_session_invalid">通行密钥登录已失效 — 通行密钥已被删除、hub 的访问令牌已更改或会话已过期。请重新登录以继续。</string>
 
     <!-- New session form notices (B-M3d) -->
     <string name="new_session_error_worktree_missing">工作树会话需要已存在的仓库目录。</string>
@@ -619,6 +743,17 @@
     <string name="chat_context_details">上下文详情</string>
     <string name="chat_message_details">消息详情</string>
     <string name="chat_message_details_close">关闭</string>
+    <string name="chat_message_share">分享</string>
+    <string name="chat_share_turn">将本轮对话分享为图片</string>
+    <string name="chat_share_turn_share">分享</string>
+    <string name="chat_share_turn_preparing">正在生成图片…</string>
+    <string name="chat_share_turn_error">分享失败</string>
+    <string name="chat_share_turn_empty">本轮对话没有可分享的内容。</string>
+    <string name="chat_share_turn_just_now">刚刚</string>
+    <string name="chat_share_turn_minutes_ago">%1$dm 前</string>
+    <string name="chat_share_turn_hours_ago">%1$d小时前</string>
+    <string name="chat_share_turn_days_ago">%1$d天前</string>
+    <string name="chat_share_turn_footer">Generated by HAPI</string>
     <string name="chat_copy_full_content">复制完整内容</string>
     <string name="chat_showing_parts">已显示 %1$d / %2$d 部分</string>
     <string name="chat_load_more_content">加载更多内容</string>
@@ -627,6 +762,11 @@
     <string name="tool_custom_answer">自定义答案</string>
     <string name="tool_answer_note">备注</string>
     <string name="chat_view_full_message">查看完整消息</string>
+    <string name="chat_translate_input_on">将我的消息翻译为英文</string>
+    <string name="chat_translate_input_off">停止翻译我的消息</string>
+    <string name="chat_translated_label">已翻译</string>
+    <string name="chat_translated_show_sent">查看发送给 Agent 的英文</string>
+    <string name="chat_translated_show_original">查看原文</string>
     <string name="chat_full_message">完整消息</string>
     <string name="chat_previous_part">上一段</string>
     <string name="chat_next_part">下一段</string>
@@ -663,16 +803,17 @@
     <string name="media_play">播放</string>
     <string name="media_pause">暂停</string>
     <string name="chat_reconnecting_retry">正在重新连接… 点按重试</string>
-    <string name="sessions_filters">筛选</string>
+    <string name="sessions_filters">排序与筛选</string>
     <string name="sessions_filters_active">已应用筛选</string>
     <string name="sessions_filters_reset">重置</string>
+    <string name="sessions_filter_section">筛选</string>
+    <string name="sessions_sort_section">排序</string>
     <string name="sessions_filters_done">完成</string>
     <string name="sessions_filter_machines">机器</string>
     <string name="sessions_filter_dates">活动日期</string>
     <string name="sessions_filter_any_date">不限日期</string>
     <string name="sessions_filter_clear_dates">清除日期筛选</string>
     <string name="sessions_machine_fallback">机器 · %1$s</string>
-    <string name="sessions_time_filter_label">按最后活动时间筛选会话</string>
     <string name="sessions_time_filter_apply">应用</string>
     <string name="sessions_time_filter_clear">清除</string>
     <string name="sessions_time_filter_summary">%1$s – %2$s</string>
@@ -731,4 +872,48 @@
     <string name="runner_skew_binary_updated_hint">（磁盘上已有更新 CLI — 运行器应很快自行重启）</string>
     <string name="runner_skew_upgrade_cli_first">（磁盘尚无更新 CLI — 请先在该主机安装/升级）</string>
     <string name="runner_skew_restart_failed">重启运行器失败</string>
+
+    <!-- Passkeys: sign-in errors + Settings → Passkeys -->
+    <string name="passkey_error_no_credential">此设备上没有 HAPI 通行密钥。</string>
+    <string name="passkey_error_unavailable">此设备无法使用通行密钥。请确认已设置密码管理器（例如 Google 密码管理工具）。</string>
+    <string name="passkey_error_rp_mismatch">Hub 请求的是 %1$s 的通行密钥，但本应用仅使用 %2$s。请更新 hub 后重试。</string>
+    <string name="passkey_error_revoked">由于 hub 的访问令牌已更改，此通行密钥已失效。请使用新的访问令牌配对并添加新的通行密钥。</string>
+    <string name="passkey_error_verification_failed">Hub 无法验证该通行密钥。请重试。</string>
+    <string name="passkey_error_already_registered">此通行密钥已在 hub 上注册。</string>
+    <string name="passkey_error_unreachable">无法连接到 hub。请检查网络后重试。</string>
+    <string name="passkey_error_http">通行密钥请求失败（HTTP %1$d）。请稍后重试。</string>
+    <string name="passkey_error_failed">通行密钥请求失败。</string>
+    <string name="passkey_error_failed_detail">通行密钥请求失败：%1$s</string>
+    <string name="settings_passkeys">通行密钥</string>
+    <string name="settings_passkeys_summary">无需访问令牌即可登录此 hub</string>
+    <string name="settings_passkeys_description">通行密钥让本应用无需访问令牌即可登录此 hub。它们与 hub 当前的访问令牌绑定：轮换令牌后会失效。</string>
+    <string name="settings_passkeys_add">添加通行密钥</string>
+    <string name="settings_passkeys_add_message">为此通行密钥命名，方便日后识别。</string>
+    <string name="settings_passkeys_name_label">名称</string>
+    <string name="settings_passkeys_add_confirm">继续</string>
+    <string name="settings_passkeys_empty">还没有通行密钥。</string>
+    <string name="settings_passkeys_dates">创建于 %1$s · 上次使用 %2$s</string>
+    <string name="settings_passkeys_dates_unused">创建于 %1$s · 从未使用</string>
+    <string name="settings_passkeys_tag_inactive">已失效</string>
+    <string name="settings_passkeys_unnamed">未命名的通行密钥</string>
+    <string name="settings_passkeys_delete_title">删除通行密钥</string>
+    <string name="settings_passkeys_delete_message">删除“%1$s”？使用它登录的设备需要重新登录。它可能仍保留在密码管理器中，请另行删除。</string>
+    <string name="settings_passkeys_delete_confirm">删除</string>
+    <string name="settings_passkeys_added">已添加通行密钥。</string>
+    <string name="settings_passkeys_deleted">已删除通行密钥。</string>
+    <string name="passkey_find_hub">使用通行密钥查找 Hub</string>
+    <string name="passkey_enter_hub">手动输入 Hub 地址</string>
+    <string name="passkey_hub_address_required">此通行密钥未包含 Hub 地址。请输入地址，然后使用通行密钥继续。</string>
+    <string name="passkey_error_wrong_hub">此通行密钥属于其他 Hub。请选择此 Hub 的通行密钥，或检查地址。</string>
+    <string name="sessions_grouped">按项目目录分组</string>
+    <string name="sessions_other_project">其他</string>
+    <string name="sessions_folder_expanded">已展开</string>
+    <string name="sessions_folder_collapsed">已收起</string>
+    <string name="chat_model_error">模型错误 · %1$s</string>
+    <string name="chat_model_error_recovered">已重新发送上一条消息 · %1$s</string>
+    <string name="chat_model_error_retry_failed">重试失败 · %1$s</string>
+    <string name="chat_model_error_claimed_done">代理在出现此错误前已报告完成，请检查工作结果。</string>
+    <string name="chat_model_error_bridge">桥接并重试</string>
+    <string name="chat_model_error_bridging">正在桥接…</string>
+    <string name="chat_model_error_failed">无法更新模型错误</string>
 </resources>

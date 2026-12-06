@@ -12,11 +12,21 @@ vi.mock('@/lib/use-translation', () => ({
 }))
 
 import { AskUserQuestionFooter } from './AskUserQuestionFooter'
+import { AskUserQuestionView } from './views/AskUserQuestionView'
 
 function makeTool(id: string, allowFreeText?: boolean): ChatToolCall {
     return {
         id, name: 'AskUserQuestion', state: 'pending',
         input: { questions: [{ question: 'Pick one', options: [{ label: 'Alpha', description: null }, { label: 'Beta', description: null }], multiSelect: false, ...(allowFreeText === undefined ? {} : { allowFreeText }) }] },
+        createdAt: 1, startedAt: null, completedAt: null, execStartedAt: null, execCompletedAt: null, description: null,
+        permission: { id: 'permission-1', status: 'pending' }
+    } as unknown as ChatToolCall
+}
+
+function makeHeaderTool(questions: Array<{ header?: string; question: string }>): ChatToolCall {
+    return {
+        id: 'tool-header', name: 'AskUserQuestion', state: 'pending',
+        input: { questions: questions.map(question => ({ question: question.question, header: question.header, multiSelect: false, options: [{ label: 'Alpha', description: null }, { label: 'Beta', description: null }] })) },
         createdAt: 1, startedAt: null, completedAt: null, execStartedAt: null, execCompletedAt: null, description: null,
         permission: { id: 'permission-1', status: 'pending' }
     } as unknown as ChatToolCall
@@ -162,6 +172,32 @@ describe('AskUserQuestionFooter draft persistence (hapi#1734)', () => {
         expect(document.activeElement).not.toBe(field)
     })
 
+    it('marks the chosen Cursor option by ID when a completed question is reopened', () => {
+        const tool: ChatToolCall = { ...makeTool('cursor-q'), name: 'CursorAskQuestion', input: {
+            questions: [{ id: 'branch', prompt: 'Which branch?', options: [
+                { id: 'dev', label: 'Development' }, { id: 'main', label: 'Main branch' }
+            ] }]
+        }, permission: { id: 'p', status: 'approved', answers: { branch: ['dev'] } } }
+        render(<AskUserQuestionView block={{ kind: 'tool-call', id: 'q', localId: null, createdAt: 1, children: [], tool }} metadata={null} />)
+        const selected = document.querySelector('div[class*="border-[var(--app-md-quote-border)]"][class*="p-[2px]"]')
+        expect(selected?.textContent).toContain('Development')
+        expect(selected?.textContent).not.toContain('Main branch')
+        expect(screen.queryByText('dev')).toBeNull()
+    })
+
+    it('submits only an advertised option ID from a Cursor question', async () => {
+        const tool: ChatToolCall = { ...makeTool('cursor-q'), name: 'CursorAskQuestion', input: {
+            questions: [{ id: 'branch', prompt: 'Which branch?', options: [{ id: 'dev', label: 'Development' }] }]
+        } }
+        const { approvePermission } = renderFooter('session-A', tool)
+        expect(screen.queryByText('tool.other')).toBeNull()
+        fireEvent.click(screen.getByRole('radio', { name: /Development/ }))
+        fireEvent.click(screen.getByRole('button', { name: 'tool.submit' }))
+        await vi.waitFor(() => expect(approvePermission).toHaveBeenCalledWith(
+            'session-A', 'permission-1', { answers: { branch: ['dev'] } }
+        ))
+    })
+
     it('hides Other when the question does not allow free text, and submits an option as accept', async () => {
         const { approvePermission } = renderFooter('session-A', makeTool('tool-1', false))
 
@@ -188,5 +224,26 @@ describe('AskUserQuestionFooter draft persistence (hapi#1734)', () => {
         renderFooter('session-A', resolved)
 
         expect(screen.queryByRole('button', { name: 'tool.skip' })).toBeNull()
+    })
+})
+
+describe('AskUserQuestionFooter header chip dedupe', () => {
+    it('drops the header chip for a single question because the card title already shows it', () => {
+        renderFooter('session-A', makeHeaderTool([{ header: 'Database', question: 'Which database?' }]))
+        expect(screen.queryByText('Database')).toBeNull()
+        expect(screen.getByText('Which database?')).toBeVisible()
+    })
+
+    it('keeps the header chip for multi-question steps where it adds information', () => {
+        renderFooter('session-A', makeHeaderTool([
+            { header: 'Database', question: 'Which database?' },
+            { header: 'Region', question: 'Which region?' }
+        ]))
+        expect(screen.getByText('Database')).toBeVisible()
+    })
+
+    it('keeps the question text visible when the single question has no header', () => {
+        renderFooter('session-A', makeHeaderTool([{ question: 'Which database?' }]))
+        expect(screen.getByText('Which database?')).toBeVisible()
     })
 })

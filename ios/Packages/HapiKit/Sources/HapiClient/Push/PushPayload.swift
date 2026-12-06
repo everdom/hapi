@@ -7,12 +7,14 @@ public enum PushType: String, Sendable {
     case ready
     case permissionRequest = "permission-request"
     case inputRequest = "input-request"
+    case modelError = "model-error"
 }
 
 /// `severity` — visual urgency accent (`hub/src/fcm/fcmService.ts`).
 public enum PushSeverity: String, Sendable {
     case info
     case warning
+    case error
 }
 
 /// Parsed `notifySummary` (JSON string, only on `ready`): the agent's
@@ -69,6 +71,11 @@ public struct PushPayload: Equatable, Sendable {
     public var severity: PushSeverity?
     public var contractVersion: String?
     public var notifySummary: PushNotifySummary?
+    /// Hub coalescing tag (`FcmSendPayload.tag`), when present.
+    public var tag: String?
+    /// Stable UUID identifying the originating hub for O(1) multi-hub routing.
+    /// Absent on pushes sent by older hubs.
+    public var hubId: String?
 
     /// The contract version this client implements.
     public static let contractVersion = "1"
@@ -90,7 +97,7 @@ public struct PushPayload: Equatable, Sendable {
         case .permissionRequest: return requestId != nil
         case .inputRequest: return false // Answer in the session, never via Allow/Deny or message Reply.
         case .ready: return true
-        case nil: return false
+        case .modelError, nil: return false
         }
     }
 
@@ -100,6 +107,13 @@ public struct PushPayload: Equatable, Sendable {
     /// Notification Service Extension stamps the same value.
     public var categoryIdentifier: String? {
         supportsActions ? rawType : nil
+    }
+
+    /// Coalescing identity: prefer the hub-supplied `tag` (event-specific
+    /// for `model-error`) before falling back to `type-<sessionId>`.
+    public var notificationTag: String {
+        if let tag, !tag.isPushBlank { return tag }
+        return "\(rawType.isEmpty ? "unknown" : rawType)-\(sessionId)"
     }
 
     /// Title to render; falls back to the session name, then a constant.
@@ -133,7 +147,9 @@ public struct PushPayload: Equatable, Sendable {
         requestId: String? = nil,
         severity: PushSeverity? = nil,
         contractVersion: String? = nil,
-        notifySummary: PushNotifySummary? = nil
+        notifySummary: PushNotifySummary? = nil,
+        tag: String? = nil,
+        hubId: String? = nil
     ) {
         self.type = type
         self.rawType = rawType
@@ -146,6 +162,8 @@ public struct PushPayload: Equatable, Sendable {
         self.severity = severity
         self.contractVersion = contractVersion
         self.notifySummary = notifySummary
+        self.tag = tag
+        self.hubId = hubId
     }
 
     // MARK: - Parsing
@@ -169,7 +187,9 @@ public struct PushPayload: Equatable, Sendable {
             requestId: nonBlank(data["requestId"]),
             severity: data["severity"].flatMap(PushSeverity.init(rawValue:)),
             contractVersion: nonBlank(data["contractVersion"]),
-            notifySummary: data["notifySummary"].flatMap(parseNotifySummary)
+            notifySummary: data["notifySummary"].flatMap(parseNotifySummary),
+            tag: nonBlank(data["tag"]),
+            hubId: nonBlank(data["hubId"])
         )
     }
 

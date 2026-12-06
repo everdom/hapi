@@ -699,7 +699,8 @@ describe('SyncEngine.clearOpenCodeSession', () => {
                 // forkSession / reservedSessionId — clear uses reopen existingSessionId
                 undefined,
                 undefined,
-                // claudeConfig — Claude-only launch profile, never set for OpenCode
+                // resumeSessionAt / claudeConfig — Claude-only, never set for OpenCode
+                undefined,
                 undefined
             )
             expect(engine.getSessionByNamespace(replacementSessionId, 'default')?.metadata).toMatchObject({

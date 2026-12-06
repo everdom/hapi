@@ -1,5 +1,6 @@
 import type { ApiClient } from '@/api/client'
 import type { ClaudeConfig, ClaudeProfile } from '@/types/api'
+import { randomId } from './randomId'
 
 const PROFILES_STORAGE_KEY = 'hapi:claudeProfiles'
 // Marks that this device already synced against the hub at least once. The
@@ -19,10 +20,7 @@ export function isCcSwitchProfileId(profileId: string): boolean {
 export type { ClaudeProfile }
 
 function makeId(): string {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return crypto.randomUUID()
-    }
-    return `claude-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    return randomId()
 }
 
 function normalizeProfile(value: unknown): ClaudeProfile | null {
