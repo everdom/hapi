@@ -928,6 +928,20 @@ export function NewSession(props: {
             )
             : undefined
     ), [agent, claudeProfile?.models, claudeModelsState.availableModels, model, t])
+    // A cc-switch provider carries its own model list; picking one swaps the
+    // launch catalog for that list. A model left over from the previous
+    // selection (or a hub default) would otherwise linger as an unlistable
+    // "(no longer listed)" option the new provider cannot run — fall back to
+    // Default instead. Configs without their own list keep the machine-catalog
+    // behaviour: a restored model stays selectable, labelled as such.
+    useEffect(() => {
+        if (agent !== 'claude') return
+        const configModels = claudeProfile?.models
+        if (!configModels || configModels.length === 0 || model === 'auto') return
+        if (!configModels.includes(model)) {
+            setModel('auto')
+        }
+    }, [agent, claudeProfile, model])
     const claudeEffortOptions = useMemo(() => {
         const levels = getClaudeEffortLevelsForModel(model === 'auto' ? null : model, claudeModelsState.availableModels)
         return levels

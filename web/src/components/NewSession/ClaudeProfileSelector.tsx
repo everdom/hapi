@@ -259,6 +259,7 @@ export function ClaudeProfileSelector(props: Props) {
             </div>
             {activeTab === 'cc-switch' && ccSwitchProviders.length > 0 ? (
                 <select
+                    data-testid="claude-cc-switch-select"
                     value={props.selectedProfileId}
                     onChange={(event) => props.onSelectedProfileIdChange(event.target.value)}
                     disabled={props.isDisabled}

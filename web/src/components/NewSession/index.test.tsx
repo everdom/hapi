@@ -351,7 +351,10 @@ const api = {
             permissionMode: 'default',
             models: { claude: 'sonnet' }
         }
-    })
+    }),
+    // ClaudeProfileSelector only calls this when it is a function; the default
+    // empty answer keeps non-cc-switch tests on the "no providers" path.
+    getCcSwitchProviders: vi.fn().mockResolvedValue({ providers: [] })
 } as unknown as ApiClient
 
 type HubDefaults = { agent: string; permissionMode: string; models: Partial<Record<string, string>> }
@@ -770,6 +773,51 @@ describe('NewSession launch preferences', () => {
             'Opus 5.5',
             'Opus 4.7',
         ])
+    })
+
+    it('resets a stale Claude model to Default when switching to a cc-switch provider', async () => {
+        mocks.claudeModels = [
+            { value: 'sonnet', displayName: 'Sonnet 5' },
+            { value: 'opus', displayName: 'Opus 5.5' },
+        ]
+        savePreferredAgent('claude')
+        vi.mocked(api.getCcSwitchProviders).mockResolvedValueOnce({
+            providers: [{ id: 'provider-1', name: 'MiniMax', isCurrent: true, model: 'MiniMax-M3.1', models: ['MiniMax-M3.1'] }],
+        })
+
+        renderWithQuery(
+            <NewSession
+                api={api}
+                machines={[machine]}
+                initialMachineId="machine-1"
+                initialDirectory={'C:\\repo'}
+                onSuccess={mocks.onSuccess}
+                onCancel={() => {}}
+            />,
+            { models: { claude: 'claude-sonnet-4-6' } }
+        )
+
+        // Before the switch: the hub default the machine catalog no longer
+        // lists stays selectable, labelled as such (upstream behaviour).
+        await waitFor(() => {
+            expect(screen.getByTestId('model')).toHaveTextContent('claude-sonnet-4-6')
+        })
+        expect(screen.getByTestId('model-options').textContent).toContain(
+            'claude-sonnet-4-6 (newSession.claudeModel.notListed)',
+        )
+
+        fireEvent.change(screen.getByTestId('claude-cc-switch-select'), {
+            target: { value: 'cc-switch:provider-1' },
+        })
+
+        // The provider cannot run the stale model: fall back to Default and
+        // drop the invalid entry instead of showing "(no longer listed)".
+        await waitFor(() => {
+            expect(screen.getByTestId('model')).toHaveTextContent('auto')
+        })
+        expect(screen.getByTestId('model-options').textContent).toBe('Default,MiniMax-M3.1')
+
+        vi.mocked(api.getCcSwitchProviders).mockResolvedValue({ providers: [] })
     })
 
     it('drops a launch effort the newly picked Claude model does not offer', async () => {
