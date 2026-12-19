@@ -4,6 +4,7 @@ export type SessionHeaderMetadataKey =
     | 'showLabels'
     | 'agent'
     | 'claudeProfile'
+    | 'agentIcon'
     | 'project'
     | 'model'
     | 'reasoning'
@@ -20,6 +21,7 @@ export const DEFAULT_SESSION_HEADER_METADATA: SessionHeaderMetadataPreferences =
     showLabels: true,
     agent: true,
     claudeProfile: true,
+    agentIcon: true,
     project: true,
     model: true,
     reasoning: true,
@@ -47,6 +49,11 @@ export function parseSessionHeaderMetadata(raw: string | null): SessionHeaderMet
         }
 
         const record = parsed as Record<string, unknown>
+        // Preserve the pre-agentIcon preference for existing browsers: before
+        // this field existed, `agent` controlled both the label and icon.
+        if (typeof record.agentIcon !== 'boolean' && typeof record.agent === 'boolean') {
+            record.agentIcon = record.agent
+        }
         return Object.fromEntries(
             Object.entries(DEFAULT_SESSION_HEADER_METADATA).map(([key, fallback]) => [
                 key,
