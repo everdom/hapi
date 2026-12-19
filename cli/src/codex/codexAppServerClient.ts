@@ -122,7 +122,10 @@ function getCodexVersion(command: string): number[] | null {
         const output = execFileSync(command, ['--version'], {
             encoding: 'utf8',
             timeout: 3_000,
-            stdio: ['ignore', 'pipe', 'ignore']
+            stdio: ['ignore', 'pipe', 'ignore'],
+            // Keep the probe off the desktop: with npm .cmd shims the runtime
+            // wraps this through cmd.exe, which would flash a console window.
+            windowsHide: process.platform === 'win32'
         });
         return parseCodexVersion(output);
     } catch {
