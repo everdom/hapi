@@ -116,7 +116,7 @@ export function normalizeTerminalInputForHost(data: string): string {
     return normalized
 }
 
-/** Env for web Terminal PTYs: strip secrets + agent-context; mark human-facing. */
+/** Env for web Terminal PTYs: strip secrets + agent-context + color killers; mark human-facing. */
 export function buildFilteredEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
     const env: NodeJS.ProcessEnv = {}
     for (const [key, value] of Object.entries(source)) {
@@ -124,6 +124,11 @@ export function buildFilteredEnv(source: NodeJS.ProcessEnv = process.env): NodeJ
             continue
         }
         if (SENSITIVE_ENV_KEYS.has(key) || AGENT_CONTEXT_ENV_KEYS.has(key)) {
+            continue
+        }
+        // NO_COLOR inherited from an agent harness would flatten the human-facing
+        // prompt (oh-my-posh & friends honor it); this PTY is explicitly color-capable.
+        if (key === 'NO_COLOR') {
             continue
         }
         env[key] = value

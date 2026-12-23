@@ -50,6 +50,18 @@ describe('buildFilteredEnv web Terminal PTY', () => {
         expect(env.OPENAI_API_KEY).toBeUndefined()
     })
 
+    it('strips NO_COLOR so an agent-harness inheritance cannot flatten the prompt', () => {
+        const env = buildFilteredEnv({
+            PATH: '/usr/bin',
+            NO_COLOR: '1',
+            TERM: 'xterm-256color',
+        })
+
+        expect(env.NO_COLOR).toBeUndefined()
+        expect(env.TERM).toBe('xterm-256color')
+        expect(env.COLORTERM).toBe('truecolor')
+    })
+
     it('passes filtered env into Bun.spawn for a new terminal', () => {
         const previousAgentContext = process.env.HAPI_AGENT_CONTEXT
         const previousCursorAgent = process.env.CURSOR_AGENT
