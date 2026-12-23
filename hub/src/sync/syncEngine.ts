@@ -6906,7 +6906,17 @@ export class SyncEngine {
                 access.sessionId,
                 session.collaborationMode ?? undefined,
                 session.copilotAgentMode ?? undefined,
-                resumedStartingMode
+                resumedStartingMode,
+                // Resume reopens the same HAPI row — never a fork, no preallocation.
+                undefined,
+                undefined,
+                // A plain resume always continues at the latest native state.
+                undefined,
+                // The session's cc-switch launch profile must survive restarts:
+                // without it the child falls back to cc-switch's global default
+                // provider and the model saved on the session disappears from
+                // the picker ("config changed after restarting hapi").
+                flavor === 'claude' ? metadata.claudeConfig : undefined
             )
 
             if (spawnResult.type !== 'success') {
